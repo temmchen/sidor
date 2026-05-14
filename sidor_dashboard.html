@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SIDOR Leudelange – Schaltungssynthese Live-Dashboard</title>
+<style>
+  /* ---------- Theme variables ---------- */
+  :root[data-theme="light"] {
+    --bg-1: #f5f7fa;
+    --bg-2: #eef1f6;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #d8dee9;
+    --text: #1a202c;
+    --muted: #5b6573;
+    --accent: #0ea5e9;
+    --accent-2: #6366f1;
+    --good: #16a34a;
+    --bad:  #dc2626;
+    --warn: #d97706;
+    --shadow: 0 4px 20px rgba(15, 23, 42, .08);
+    --sky-1: #d6e7ff;
+    --sky-2: #f8fafc;
+    --ground: #b8c5d3;
+    --road: #475569;
+    --road-line: #fcd34d;
+    --depot: #e9d699;
+    --depot-stroke: #8a6c1f;
+    --waste-1: #6b4d22;
+    --waste-2: #8b6f3a;
+    --waste-3: #4d3815;
+    --oven-body: #cbd5e1;
+    --oven-stroke: #334155;
+    --oven-dark: #1e293b;
+    --truck-body: #f1f5f9;
+    --truck-cab: #e2e8f0;
+    --truck-container: #16a34a;
+    --truck-container-dark: #15803d;
+    --truck-window: #93c5fd;
+    --truck-wheel: #1f2937;
+    --truck-stroke: #334155;
+    --flame-1: #ff9300;
+    --flame-2: #ffd54a;
+    --flame-3: #ff5e1a;
+    --smoke: rgba(120, 120, 120, .55);
+    --lamp-off: #c7cdd6;
+    --lamp-off-stroke: #98a1b0;
+    --lamp-on-l0: #22c55e;
+    --lamp-on-l1: #38bdf8;
+    --lamp-on-l2: #f59e0b;
+    --lamp-on-l3: #ef4444;
+    --grid: rgba(15, 23, 42, .05);
+  }
+  :root[data-theme="dark"] {
+    --bg-1: #0b1220;
+    --bg-2: #0f172a;
+    --panel: #111a2e;
+    --panel-2: #0e1626;
+    --border: #1f2a44;
+    --text: #e6edf6;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --good: #34d399;
+    --bad:  #f87171;
+    --warn: #fbbf24;
+    --shadow: 0 8px 30px rgba(0, 0, 0, .35);
+    --sky-1: #0c1830;
+    --sky-2: #0a1326;
+    --ground: #1a2540;
+    --road: #1e293b;
+    --road-line: #f59e0b;
+    --depot: #5a4517;
+    --depot-stroke: #b8911d;
+    --waste-1: #2f2207;
+    --waste-2: #4a370f;
+    --waste-3: #20170a;
+    --oven-body: #334155;
+    --oven-stroke: #94a3b8;
+    --oven-dark: #0b1220;
+    --truck-body: #cbd5e1;
+    --truck-cab: #94a3b8;
+    --truck-container: #15803d;
+    --truck-container-dark: #14532d;
+    --truck-window: #38bdf8;
+    --truck-wheel: #0b1220;
+    --truck-stroke: #e2e8f0;
+    --flame-1: #ffb547;
+    --flame-2: #ffe082;
+    --flame-3: #ff7043;
+    --smoke: rgba(200, 200, 220, .35);
+    --lamp-off: #1e293b;
+    --lamp-off-stroke: #334155;
+    --lamp-on-l0: #34d399;
+    --lamp-on-l1: #38bdf8;
+    --lamp-on-l2: #fbbf24;
+    --lamp-on-l3: #f87171;
+    --grid: rgba(255, 255, 255, .04);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: background .3s ease, color .3s ease;
+  }
+
+  .app {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 18px 22px 40px;
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand-mark {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: white;
+    box-shadow: var(--shadow);
+    font-weight: 800; font-size: 24px;
+  }
+  .brand-text h1 {
+    margin: 0; font-size: 26px; letter-spacing: -.02em;
+    color: var(--text); font-weight: 800;
+    line-height: 1.15;
+  }
+  .brand-text h1 .accent { color: var(--accent); }
+  .brand-text p  { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+
+  /* Big prominent banner above the scene */
+  .sidor-banner {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 22px; border-radius: 14px;
+    background: linear-gradient(100deg,
+      color-mix(in srgb, var(--accent) 18%, var(--panel)),
+      color-mix(in srgb, var(--accent-2) 18%, var(--panel)));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .sidor-banner .b-ico {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--panel); color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 22px; font-weight: 800;
+    border: 1px solid var(--border);
+  }
+  .sidor-banner .b-text { flex: 1; min-width: 0; }
+  .sidor-banner .b-title {
+    font-size: 22px; font-weight: 800; letter-spacing: .02em;
+    color: var(--text);
+  }
+  .sidor-banner .b-sub {
+    font-size: 12.5px; color: var(--muted); margin-top: 2px;
+  }
+  .sidor-banner .b-meta {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; font-weight: 600; color: var(--muted);
+  }
+  .sidor-banner .b-meta span {
+    padding: 4px 10px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 999px;
+  }
+
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 8px; font-weight: 500;
+    transition: all .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn .ico { width: 14px; height: 14px; display: inline-block; }
+
+  .speed-ctrl {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 10px; font-size: 13px; color: var(--muted);
+  }
+  .speed-ctrl input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 110px; height: 4px; background: var(--border);
+    border-radius: 2px; outline: none; cursor: pointer;
+  }
+  .speed-ctrl input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--panel);
+    box-shadow: 0 2px 6px rgba(0,0,0,.2); cursor: pointer;
+  }
+  .speed-ctrl input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--panel); cursor: pointer;
+  }
+  .speed-val { font-weight: 600; color: var(--text); min-width: 34px; text-align: center; }
+
+  .solution-card { position: relative; }
+  .solution-locked { min-height: 80px; }
+  .solution-locked .card-body > *:not(.lock-overlay) {
+    filter: blur(6px); user-select: none; pointer-events: none; opacity: .6;
+  }
+  /* Overlay only visible while the card is locked */
+  .lock-overlay { display: none; }
+  .solution-locked .lock-overlay {
+    display: flex;
+    position: absolute; inset: 0;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; text-align: center; padding: 20px;
+    backdrop-filter: blur(2px);
+    background: color-mix(in srgb, var(--panel) 75%, transparent);
+    border-radius: 0 0 16px 16px;
+    z-index: 5;
+  }
+  .lock-overlay .lock-ico { font-size: 28px; }
+  .lock-overlay .lock-text { color: var(--muted); font-size: 13px; max-width: 280px; line-height: 1.45; }
+
+  /* ---------- Layout grid ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);
+    gap: 18px;
+  }
+  @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
+  .card-body { padding: 14px 16px; }
+  .scene-card .card-body { padding: 0; }
+
+  /* ---------- Scene SVG ---------- */
+  .scene-wrap { position: relative; background: linear-gradient(180deg, var(--sky-1), var(--sky-2)); }
+  svg.scene { display: block; width: 100%; height: auto; }
+  .progress-bar {
+    position: absolute; left: 14px; right: 14px; bottom: 10px;
+    height: 6px; background: var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .progress-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .15s linear; }
+
+  /* ---------- Right column ---------- */
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 10px 12px; border-radius: 12px;
+  }
+  .stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat .val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+
+  .pill-row {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .pill {
+    font-size: 11.5px; font-weight: 600; padding: 5px 9px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .2s ease;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lamp-off-stroke); }
+  .pill.on   { background: color-mix(in srgb, var(--good) 14%, var(--panel-2)); color: var(--good); border-color: color-mix(in srgb, var(--good) 30%, var(--border)); }
+  .pill.on .dot { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  .pill.bad  { background: color-mix(in srgb, var(--bad)  14%, var(--panel-2)); color: var(--bad);  border-color: color-mix(in srgb, var(--bad)  30%, var(--border)); }
+
+  .group-title { font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin: 14px 0 6px; }
+
+  .gauge { margin: 6px 0 4px; }
+  .gauge .gtrack { height: 10px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; position: relative; }
+  .gauge .gfill  { height: 100%; background: linear-gradient(90deg, var(--good), var(--warn) 60%, var(--bad)); width: 0%; transition: width .25s ease; }
+  .gauge .gmark  { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--muted); opacity: .5; }
+  .gauge .grow   { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+
+  .table-wrap { overflow-x: auto; }
+  table.tt { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.tt th, table.tt td { padding: 6px 7px; text-align: center; border-bottom: 1px solid var(--border); }
+  table.tt th { font-weight: 600; color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+  table.tt tr.active { background: color-mix(in srgb, var(--accent) 15%, transparent); font-weight: 700; }
+  table.tt td.b1 { color: var(--good); }
+  table.tt td.b0 { color: var(--muted); }
+  table.tt td.bx { color: var(--warn); }
+  table.tt td.sep { border-left: 1px dashed var(--border); }
+
+  .eq {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 12.5px;
+    line-height: 1.7; color: var(--text);
+  }
+  .eq .k { color: var(--accent); }
+  .eq .o { color: var(--accent-2); }
+
+  .phase-box {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--panel-2)), var(--panel-2));
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .phase-box .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .phase-box .title { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .phase-box .desc  { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  /* ---------- SVG element states ---------- */
+  .lamp-glow.on { filter: drop-shadow(0 0 6px currentColor); }
+  .sensor-led.on { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+  }
+
+  .smoke-puff {
+    opacity: 0;
+    transform-origin: center bottom;
+  }
+  .smoke-puff.active {
+    animation: rise 2.6s linear infinite;
+  }
+  @keyframes rise {
+    0%   { opacity: 0; transform: translate(0, 0) scale(.4); }
+    20%  { opacity: .7; }
+    100% { opacity: 0; transform: translate(-4px, -100px) scale(1.6); }
+  }
+
+  .flame { transform-origin: center bottom; transform-box: fill-box; }
+  .flame.active { animation: flicker .25s ease-in-out infinite alternate; }
+  @keyframes flicker {
+    from { transform: scaleY(1)   scaleX(1); }
+    to   { transform: scaleY(1.18) scaleX(.94); }
+  }
+
+  .clouds circle { opacity: .55; }
+
+  .legend {
+    display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--muted);
+    margin-top: 10px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .footer { margin-top: 14px; text-align: center; color: var(--muted); font-size: 11.5px; }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <div class="brand-mark">⚙️</div>
+      <div class="brand-text">
+        <h1><span class="accent">SIDOR</span> Leudelange – Müllverbrennungsanlage</h1>
+        <p>Live-Simulation: Schaltungssynthese in Aktion (Müllfahrzeuge → Sensoren → Öfen → Leuchten)</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="speed-ctrl" title="Animationsgeschwindigkeit">
+        <span>🐢</span>
+        <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1">
+        <span>🐇</span>
+        <span class="speed-val" id="speed-val">1.0×</span>
+      </div>
+      <button class="btn" id="btn-play">▶ Play</button>
+      <button class="btn" id="btn-reset">↻ Reset</button>
+      <button class="btn" id="btn-solution">🔒 Lösung anzeigen</button>
+      <button class="btn primary" id="btn-theme">🌙 Dunkel</button>
+    </div>
+  </div>
+
+  <!-- ============== PROMINENT BANNER ============== -->
+  <div class="sidor-banner">
+    <div class="b-ico">🏭</div>
+    <div class="b-text">
+      <div class="b-title">SIDOR · LEUDELANGE</div>
+      <div class="b-sub">Syndicat Intercommunal pour la gestion des déchets · Müllverbrennungsanlage mit 3 Öfen</div>
+    </div>
+    <div class="b-meta">
+      <span>📍 Leudelange (LU)</span>
+      <span>🔥 3 Öfen</span>
+      <span>📡 3 Sensoren</span>
+      <span>💡 4 Leuchten</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- ============== SCENE ============== -->
+    <div class="card scene-card">
+      <div class="card-head">
+        <h2>Anlagen-Übersicht</h2>
+        <span id="phase-label" style="font-size:12px;color:var(--muted);">Bereitschaft</span>
+      </div>
+      <div class="scene-wrap">
+        <svg class="scene" viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="var(--sky-1)"/>
+              <stop offset="1" stop-color="var(--sky-2)"/>
+            </linearGradient>
+            <linearGradient id="ovenBody" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="var(--oven-body)"/>
+              <stop offset="1" stop-color="var(--oven-stroke)"/>
+            </linearGradient>
+            <radialGradient id="fireGrad" cx="50%" cy="60%" r="50%">
+              <stop offset="0" stop-color="var(--flame-2)"/>
+              <stop offset=".55" stop-color="var(--flame-1)"/>
+              <stop offset="1" stop-color="var(--flame-3)"/>
+            </radialGradient>
+            <linearGradient id="wasteGrad" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0"  stop-color="var(--waste-2)"/>
+              <stop offset=".5" stop-color="var(--waste-1)"/>
+              <stop offset="1"  stop-color="var(--waste-3)"/>
+            </linearGradient>
+            <pattern id="trashPat" width="22" height="20" patternUnits="userSpaceOnUse">
+              <rect width="22" height="20" fill="var(--waste-1)"/>
+              <circle cx="5"  cy="6"  r="2" fill="var(--waste-3)" opacity=".7"/>
+              <rect x="10" y="11" width="6" height="3" rx="1" fill="var(--waste-3)" opacity=".55"/>
+              <circle cx="17" cy="3"  r="1.4" fill="#8a7d22" opacity=".6"/>
+              <rect x="2"  y="14" width="4" height="2" rx="1" fill="#a6964a" opacity=".5"/>
+            </pattern>
+            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.4"/>
+            </filter>
+          </defs>
+
+          <!-- Sky -->
+          <rect width="1180" height="560" fill="url(#sky)"/>
+
+          <!-- Clouds -->
+          <g class="clouds" fill="var(--panel)">
+            <g id="cloud1">
+              <ellipse cx="180" cy="55"  rx="36" ry="12"/>
+              <ellipse cx="210" cy="50"  rx="26" ry="10"/>
+              <ellipse cx="150" cy="60"  rx="22" ry="9"/>
+            </g>
+            <g id="cloud2">
+              <ellipse cx="760" cy="75"  rx="42" ry="13"/>
+              <ellipse cx="800" cy="68"  rx="24" ry="10"/>
+              <ellipse cx="725" cy="82"  rx="24" ry="10"/>
+            </g>
+          </g>
+
+          <!-- Ground -->
+          <rect x="0" y="430" width="1180" height="130" fill="var(--ground)"/>
+
+          <!-- Distant mountains/silhouette on the horizon (decorative only) -->
+          <g opacity=".25">
+            <polygon points="430,360 520,300 600,360" fill="var(--oven-body)"/>
+            <polygon points="580,360 680,290 780,360" fill="var(--oven-body)"/>
+            <polygon points="760,360 870,310 980,360" fill="var(--oven-body)"/>
+          </g>
+
+          <!-- Road -->
+          <rect x="0" y="455" width="1180" height="45" fill="var(--road)"/>
+          <g stroke="var(--road-line)" stroke-width="3" stroke-dasharray="22 18">
+            <line x1="0" y1="478" x2="1180" y2="478"/>
+          </g>
+
+          <!-- ===== Depot (Mülldépôt) ===== -->
+          <g id="depot">
+            <!-- Concrete walls -->
+            <rect x="80" y="120" width="320" height="310" fill="var(--depot)" stroke="var(--depot-stroke)" stroke-width="3"/>
+            <!-- Front bevel -->
+            <rect x="80" y="120" width="320" height="16" fill="var(--depot-stroke)" opacity=".25"/>
+            <!-- Label -->
+            <text x="240" y="110" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">MÜLLDÉPÔT</text>
+            <!-- Percentage marks on the right edge -->
+            <g font-size="9" fill="var(--muted)" opacity=".7">
+              <text x="404" y="200" text-anchor="start">100%</text>
+              <text x="404" y="259" text-anchor="start">80%</text>
+              <text x="404" y="335" text-anchor="start">50%</text>
+              <text x="404" y="404" text-anchor="start">15%</text>
+              <line x1="396" y1="197" x2="402" y2="197" stroke="var(--muted)" opacity=".5"/>
+              <line x1="396" y1="256" x2="402" y2="256" stroke="var(--muted)" opacity=".5"/>
+              <line x1="396" y1="332" x2="402" y2="332" stroke="var(--muted)" opacity=".5"/>
+              <line x1="396" y1="401" x2="402" y2="401" stroke="var(--muted)" opacity=".5"/>
+            </g>
+            <!-- Sensor lines -->
+            <g font-size="12" fill="var(--muted)" font-weight="600">
+              <!-- E3 80% -->
+              <line x1="80"  y1="256" x2="400" y2="256" stroke="var(--depot-stroke)" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <circle id="led-e3" class="sensor-led" cx="80"  cy="256" r="7" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)"/>
+              <text x="66" y="260" text-anchor="end">E3 · 80%</text>
+
+              <!-- E2 mid -->
+              <line x1="80"  y1="332" x2="400" y2="332" stroke="var(--depot-stroke)" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <circle id="led-e2" class="sensor-led" cx="80"  cy="332" r="7" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)"/>
+              <text x="66" y="336" text-anchor="end">E2 · mittel</text>
+
+              <!-- E1 low -->
+              <line x1="80"  y1="401" x2="400" y2="401" stroke="var(--depot-stroke)" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <circle id="led-e1" class="sensor-led" cx="80"  cy="401" r="7" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)"/>
+              <text x="66" y="405" text-anchor="end">E1 · niedrig</text>
+            </g>
+
+            <!-- Waste mass (rectangle clipped) -->
+            <clipPath id="depotClip">
+              <rect x="82" y="122" width="316" height="306"/>
+            </clipPath>
+            <g clip-path="url(#depotClip)">
+              <rect id="waste" x="82" y="428" width="316" height="0" fill="url(#trashPat)"/>
+              <!-- Rough top -->
+              <path id="waste-top" d="" fill="var(--waste-2)" opacity=".95"/>
+            </g>
+          </g>
+
+          <!-- ===== Conveyor belt + crane arm (from depot to ovens) ===== -->
+          <g>
+            <rect x="400" y="395" width="100" height="14" fill="var(--oven-stroke)" rx="3"/>
+            <line x1="400" y1="412" x2="500" y2="412" stroke="var(--oven-stroke)" stroke-width="2" opacity=".5"/>
+            <circle cx="410" cy="402" r="6" fill="none" stroke="var(--oven-stroke)" stroke-width="1.5"/>
+            <circle cx="490" cy="402" r="6" fill="none" stroke="var(--oven-stroke)" stroke-width="1.5"/>
+            <circle cx="450" cy="402" r="6" fill="none" stroke="var(--oven-stroke)" stroke-width="1.5"/>
+          </g>
+
+          <!-- ===== Ovens ===== -->
+          <!-- Oven 1 (small) -->
+          <g id="oven1" transform="translate(520,330)">
+            <rect x="-2" y="-2" width="74" height="100" fill="url(#ovenBody)" stroke="var(--oven-stroke)" stroke-width="2" rx="4"/>
+            <!-- chimney -->
+            <rect x="20" y="-50" width="14" height="52" fill="var(--oven-stroke)"/>
+            <rect x="17" y="-54" width="20" height="6"  fill="var(--oven-stroke)"/>
+            <!-- door -->
+            <rect x="10" y="40" width="50" height="48" rx="3" fill="var(--oven-dark)"/>
+            <!-- fire window -->
+            <ellipse class="flame" id="flame1" cx="35" cy="65" rx="18" ry="14" fill="url(#fireGrad)" opacity="0"/>
+            <!-- label pill below the oven (sits in the gap between body and road) -->
+            <rect x="-4" y="103" width="78" height="20" rx="10" fill="var(--panel)" stroke="var(--border)" stroke-width="1"/>
+            <text x="35" y="111" text-anchor="middle" font-size="10" font-weight="800" fill="var(--text)">Ofen 1</text>
+            <text x="35" y="120" text-anchor="middle" font-size="8.5" fill="var(--text)" opacity=".7">klein · Stufe 1</text>
+            <!-- smoke -->
+            <g id="smoke1" transform="translate(27,-58)">
+              <circle class="smoke-puff" cx="0" cy="0" r="7" fill="var(--smoke)" style="animation-delay:0s"/>
+              <circle class="smoke-puff" cx="3" cy="0" r="6" fill="var(--smoke)" style="animation-delay:.9s"/>
+              <circle class="smoke-puff" cx="-2" cy="0" r="8" fill="var(--smoke)" style="animation-delay:1.8s"/>
+            </g>
+          </g>
+
+          <!-- Oven 2 (medium) -->
+          <g id="oven2" transform="translate(650,300)">
+            <rect x="-2" y="-2" width="110" height="130" fill="url(#ovenBody)" stroke="var(--oven-stroke)" stroke-width="2" rx="5"/>
+            <rect x="30" y="-70" width="20" height="72" fill="var(--oven-stroke)"/>
+            <rect x="26" y="-74" width="28" height="6"  fill="var(--oven-stroke)"/>
+            <rect x="12" y="55" width="84" height="65" rx="3" fill="var(--oven-dark)"/>
+            <ellipse class="flame" id="flame2" cx="54" cy="86" rx="30" ry="20" fill="url(#fireGrad)" opacity="0"/>
+            <rect x="14" y="133" width="80" height="20" rx="10" fill="var(--panel)" stroke="var(--border)" stroke-width="1"/>
+            <text x="54" y="141" text-anchor="middle" font-size="10" font-weight="800" fill="var(--text)">Ofen 2</text>
+            <text x="54" y="150" text-anchor="middle" font-size="8.5" fill="var(--text)" opacity=".7">mittel · Stufe 2</text>
+            <g id="smoke2" transform="translate(40,-80)">
+              <circle class="smoke-puff" cx="0" cy="0" r="10" fill="var(--smoke)" style="animation-delay:.3s"/>
+              <circle class="smoke-puff" cx="4" cy="0" r="9"  fill="var(--smoke)" style="animation-delay:1.1s"/>
+              <circle class="smoke-puff" cx="-3" cy="0" r="11" fill="var(--smoke)" style="animation-delay:2.0s"/>
+            </g>
+          </g>
+
+          <!-- Oven 3 (big) -->
+          <g id="oven3" transform="translate(820,260)">
+            <rect x="-2" y="-2" width="160" height="170" fill="url(#ovenBody)" stroke="var(--oven-stroke)" stroke-width="2" rx="6"/>
+            <rect x="50" y="-100" width="26" height="102" fill="var(--oven-stroke)"/>
+            <rect x="45" y="-105" width="36" height="7" fill="var(--oven-stroke)"/>
+            <rect x="14" y="65" width="132" height="95" rx="4" fill="var(--oven-dark)"/>
+            <ellipse class="flame" id="flame3" cx="80" cy="115" rx="46" ry="28" fill="url(#fireGrad)" opacity="0"/>
+            <rect x="38" y="173" width="84" height="20" rx="10" fill="var(--panel)" stroke="var(--border)" stroke-width="1"/>
+            <text x="80" y="181" text-anchor="middle" font-size="10" font-weight="800" fill="var(--text)">Ofen 3</text>
+            <text x="80" y="190" text-anchor="middle" font-size="8.5" fill="var(--text)" opacity=".7">groß · Stufe 3</text>
+            <g id="smoke3" transform="translate(63,-110)">
+              <circle class="smoke-puff" cx="0" cy="0" r="12" fill="var(--smoke)" style="animation-delay:.2s"/>
+              <circle class="smoke-puff" cx="5" cy="0" r="11" fill="var(--smoke)" style="animation-delay:1.2s"/>
+              <circle class="smoke-puff" cx="-4" cy="0" r="13" fill="var(--smoke)" style="animation-delay:2.1s"/>
+            </g>
+          </g>
+
+          <!-- ===== Top-right indicator panel (4 lamps L0–L3) ===== -->
+          <g id="lampPanel">
+            <rect x="1060" y="40" width="100" height="220" rx="10" fill="var(--panel)" stroke="var(--border)" stroke-width="1.5"/>
+            <text x="1110" y="60" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)" letter-spacing="2">ANZEIGE</text>
+
+            <g transform="translate(1110,90)">
+              <circle id="lamp-L0" class="lamp-glow" r="12" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)" stroke-width="1.5"/>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">L0</text>
+            </g>
+            <g transform="translate(1110,135)">
+              <circle id="lamp-L1" class="lamp-glow" r="12" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)" stroke-width="1.5"/>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">L1</text>
+            </g>
+            <g transform="translate(1110,180)">
+              <circle id="lamp-L2" class="lamp-glow" r="12" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)" stroke-width="1.5"/>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">L2</text>
+            </g>
+            <g transform="translate(1110,225)">
+              <circle id="lamp-L3" class="lamp-glow" r="12" fill="var(--lamp-off)" stroke="var(--lamp-off-stroke)" stroke-width="1.5"/>
+              <text x="0" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">L3</text>
+            </g>
+          </g>
+
+          <!-- ===== Falling waste (dynamic) ===== -->
+          <g id="falling"></g>
+
+          <!-- ===== Trucks ===== -->
+          <g id="truck1" transform="translate(-260, 0)">
+            <!-- Container -->
+            <g id="truck1-cont" style="transform-origin:90px 410px; transform-box:fill-box;">
+              <rect x="22" y="378" width="120" height="48" rx="3" fill="var(--truck-container)" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+              <!-- Ribs -->
+              <line x1="50" y1="378" x2="50" y2="426" stroke="var(--truck-container-dark)" stroke-width="1.5" opacity=".7"/>
+              <line x1="80" y1="378" x2="80" y2="426" stroke="var(--truck-container-dark)" stroke-width="1.5" opacity=".7"/>
+              <line x1="110" y1="378" x2="110" y2="426" stroke="var(--truck-container-dark)" stroke-width="1.5" opacity=".7"/>
+              <!-- Hopper at back -->
+              <path d="M22,388 L8,406 L8,420 L22,420 Z" fill="var(--truck-container-dark)" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+              <!-- Logo -->
+              <text x="82" y="406" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">SIDOR · 1</text>
+            </g>
+            <!-- Cab -->
+            <rect x="142" y="388" width="46" height="38" rx="3" fill="var(--truck-cab)" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+            <rect x="148" y="394" width="22" height="14" rx="2" fill="var(--truck-window)" stroke="var(--truck-stroke)" stroke-width="1"/>
+            <!-- Bumper -->
+            <rect x="186" y="416" width="6" height="10" fill="var(--truck-stroke)"/>
+            <!-- Wheels -->
+            <g fill="var(--truck-wheel)" stroke="var(--truck-stroke)" stroke-width="1.5">
+              <circle cx="46"  cy="430" r="9"/>
+              <circle cx="74"  cy="430" r="9"/>
+              <circle cx="160" cy="430" r="9"/>
+            </g>
+            <g fill="var(--truck-body)">
+              <circle cx="46"  cy="430" r="3"/>
+              <circle cx="74"  cy="430" r="3"/>
+              <circle cx="160" cy="430" r="3"/>
+            </g>
+          </g>
+
+          <g id="truck2" transform="translate(-560, 0)">
+            <g id="truck2-cont" style="transform-origin:90px 410px; transform-box:fill-box;">
+              <rect x="22" y="378" width="120" height="48" rx="3" fill="#0ea5e9" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+              <line x1="50" y1="378" x2="50" y2="426" stroke="#0369a1" stroke-width="1.5" opacity=".7"/>
+              <line x1="80" y1="378" x2="80" y2="426" stroke="#0369a1" stroke-width="1.5" opacity=".7"/>
+              <line x1="110" y1="378" x2="110" y2="426" stroke="#0369a1" stroke-width="1.5" opacity=".7"/>
+              <path d="M22,388 L8,406 L8,420 L22,420 Z" fill="#0369a1" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+              <text x="82" y="406" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">SIDOR · 2</text>
+            </g>
+            <rect x="142" y="388" width="46" height="38" rx="3" fill="var(--truck-cab)" stroke="var(--truck-stroke)" stroke-width="1.5"/>
+            <rect x="148" y="394" width="22" height="14" rx="2" fill="var(--truck-window)" stroke="var(--truck-stroke)" stroke-width="1"/>
+            <rect x="186" y="416" width="6" height="10" fill="var(--truck-stroke)"/>
+            <g fill="var(--truck-wheel)" stroke="var(--truck-stroke)" stroke-width="1.5">
+              <circle cx="46"  cy="430" r="9"/>
+              <circle cx="74"  cy="430" r="9"/>
+              <circle cx="160" cy="430" r="9"/>
+            </g>
+            <g fill="var(--truck-body)">
+              <circle cx="46"  cy="430" r="3"/>
+              <circle cx="74"  cy="430" r="3"/>
+              <circle cx="160" cy="430" r="3"/>
+            </g>
+          </g>
+
+          <!-- Title overlay -->
+          <text x="16" y="24" font-size="12" fill="var(--muted)" font-weight="700" letter-spacing="2">SIDOR LEUDELANGE — LIVE</text>
+        </svg>
+        <div class="progress-bar"><div id="progress"></div></div>
+      </div>
+    </div>
+
+    <!-- ============== RIGHT COLUMN ============== -->
+    <div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h2>Live-Zustand</h2><span id="time-label" style="font-size:12px;color:var(--muted);">t = 0.0 s</span></div>
+        <div class="card-body">
+
+          <div class="phase-box">
+            <div class="lbl">Aktuelle Phase</div>
+            <div class="title" id="phase-title">Anlage in Bereitschaft</div>
+            <div class="desc" id="phase-desc">Drücke <b>Play</b>, um die Simulation zu starten. Zwei Müllfahrzeuge füllen das Depot, die Sensoren steuern automatisch die Öfen.</div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="lbl">Füllstand</div>
+              <div class="val"><span id="fill-pct">0</span>%</div>
+            </div>
+            <div class="stat">
+              <div class="lbl">Stufe</div>
+              <div class="val" id="stage-val">0 / 3</div>
+            </div>
+          </div>
+
+          <div class="gauge">
+            <div class="gtrack">
+              <div class="gfill" id="gfill"></div>
+              <div class="gmark" style="left:15%"></div>
+              <div class="gmark" style="left:45%"></div>
+              <div class="gmark" style="left:80%"></div>
+            </div>
+            <div class="grow"><span>E1 (15%)</span><span>E2 (45%)</span><span>E3 (80%)</span></div>
+          </div>
+
+          <div class="group-title">Sensoren (Eingänge)</div>
+          <div class="pill-row">
+            <span class="pill" id="pill-e1"><span class="dot"></span> E1 · niedrig</span>
+            <span class="pill" id="pill-e2"><span class="dot"></span> E2 · mittel</span>
+            <span class="pill" id="pill-e3"><span class="dot"></span> E3 · 80 %</span>
+          </div>
+
+          <div class="group-title">Öfen (Ausgänge)</div>
+          <div class="pill-row">
+            <span class="pill" id="pill-o1"><span class="dot"></span> O1 · klein</span>
+            <span class="pill" id="pill-o2"><span class="dot"></span> O2 · mittel</span>
+            <span class="pill" id="pill-o3"><span class="dot"></span> O3 · groß</span>
+          </div>
+
+          <div class="group-title">Leuchten am Schaltschrank</div>
+          <div class="pill-row">
+            <span class="pill" id="pill-l0"><span class="dot"></span> L0 · Sammel</span>
+            <span class="pill" id="pill-l1"><span class="dot"></span> L1 · Ofen 1</span>
+            <span class="pill" id="pill-l2"><span class="dot"></span> L2 · Ofen 2</span>
+            <span class="pill" id="pill-l3"><span class="dot"></span> L3 · Ofen 3</span>
+          </div>
+
+          <div class="legend">
+            <span><i style="background:var(--good)"></i>aktiv (1)</span>
+            <span><i style="background:var(--lamp-off-stroke)"></i>inaktiv (0)</span>
+            <span><i style="background:var(--warn)"></i>Don't Care (X)</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="card solution-card solution-locked" id="card-tt" style="margin-bottom:18px;">
+        <div class="card-head"><h2>Wahrheitstabelle</h2><span style="font-size:12px;color:var(--muted);">aktive Zeile hervorgehoben</span></div>
+        <div class="card-body">
+          <div class="lock-overlay">
+            <div class="lock-ico">🔒</div>
+            <div class="lock-text"><b>Wahrheitstabelle ausgeblendet.</b><br>Erst selbst aufstellen — danach mit „Lösung anzeigen" einblenden.</div>
+          </div>
+          <div class="table-wrap">
+            <table class="tt" id="tt">
+              <thead>
+                <tr>
+                  <th>E3</th><th>E2</th><th>E1</th>
+                  <th class="sep">O1</th><th>O2</th><th>O3</th>
+                  <th class="sep">L0</th><th>L1</th><th>L2</th><th>L3</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-row="0"><td class="b0">0</td><td class="b0">0</td><td class="b0">0</td><td class="b0 sep">0</td><td class="b0">0</td><td class="b0">0</td><td class="b0 sep">0</td><td class="b0">0</td><td class="b0">0</td><td class="b0">0</td></tr>
+                <tr data-row="1"><td class="b0">0</td><td class="b0">0</td><td class="b1">1</td><td class="b1 sep">1</td><td class="b0">0</td><td class="b0">0</td><td class="b1 sep">1</td><td class="b1">1</td><td class="b0">0</td><td class="b0">0</td></tr>
+                <tr data-row="2"><td class="b0">0</td><td class="b1">1</td><td class="b0">0</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx">X</td></tr>
+                <tr data-row="3"><td class="b0">0</td><td class="b1">1</td><td class="b1">1</td><td class="b1 sep">1</td><td class="b1">1</td><td class="b0">0</td><td class="b1 sep">1</td><td class="b1">1</td><td class="b1">1</td><td class="b0">0</td></tr>
+                <tr data-row="4"><td class="b1">1</td><td class="b0">0</td><td class="b0">0</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx">X</td></tr>
+                <tr data-row="5"><td class="b1">1</td><td class="b0">0</td><td class="b1">1</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx">X</td></tr>
+                <tr data-row="6"><td class="b1">1</td><td class="b1">1</td><td class="b0">0</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx sep">X</td><td class="bx">X</td><td class="bx">X</td><td class="bx">X</td></tr>
+                <tr data-row="7"><td class="b1">1</td><td class="b1">1</td><td class="b1">1</td><td class="b1 sep">1</td><td class="b1">1</td><td class="b1">1</td><td class="b1 sep">1</td><td class="b1">1</td><td class="b1">1</td><td class="b1">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card solution-card solution-locked" id="card-eq">
+        <div class="card-head"><h2>Funktionsgleichungen</h2></div>
+        <div class="card-body">
+          <div class="lock-overlay">
+            <div class="lock-ico">🔒</div>
+            <div class="lock-text"><b>Funktionsgleichungen ausgeblendet.</b><br>Aus der Wahrheitstabelle ableiten — dann einblenden.</div>
+          </div>
+          <div class="eq">
+<span class="k">O1</span> = E1<br>
+<span class="k">O2</span> = E2<br>
+<span class="k">O3</span> = E3<br><br>
+<span class="k">L1</span> = O1 &nbsp; <span class="k">L2</span> = O2 &nbsp; <span class="k">L3</span> = O3<br>
+<span class="k">L0</span> = O1 <span class="o">∨</span> O2 <span class="o">∨</span> O3
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">SIDOR Leudelange — Lehrmodul Schaltungssynthese · 4TPST · LTEtt 2025-2026 · <b>Tom BLEYER</b></div>
+</div>
+
+<script>
+// =============== Theme toggle ===============
+const root = document.documentElement;
+const btnTheme = document.getElementById('btn-theme');
+function setTheme(t) {
+  root.setAttribute('data-theme', t);
+  btnTheme.textContent = t === 'dark' ? '☀️ Hell' : '🌙 Dunkel';
+  localStorage.setItem('sidor-theme', t);
+}
+setTheme(localStorage.getItem('sidor-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+btnTheme.onclick = () => setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+
+// =============== Simulation timeline ===============
+// Times in seconds. Each keyframe defines truck positions, lid tilts and waste level.
+// Dump position (truck X when at depot) — depot now spans 80..400, so dump around x=210
+const DUMP_X = 210;
+const OFF_X  = 1280;
+const KF = [
+  { t: 0.0,  t1x: -260, t2x: -560,  t1tilt: 0,  t2tilt: 0,  fill: 0.00 },
+  { t: 2.4,  t1x: DUMP_X, t2x: -560, t1tilt: 0,  t2tilt: 0,  fill: 0.00 },
+  { t: 3.4,  t1x: DUMP_X, t2x: -560, t1tilt: 40, t2tilt: 0,  fill: 0.05 },
+  { t: 5.0,  t1x: DUMP_X, t2x: -560, t1tilt: 40, t2tilt: 0,  fill: 0.22 },
+  { t: 6.0,  t1x: DUMP_X, t2x: -560, t1tilt: 0,  t2tilt: 0,  fill: 0.22 },
+  { t: 7.6,  t1x: OFF_X,  t2x: -560, t1tilt: 0,  t2tilt: 0,  fill: 0.22 },
+  { t: 9.6,  t1x: OFF_X,  t2x: DUMP_X, t1tilt: 0,  t2tilt: 0,  fill: 0.22 },
+  { t: 10.6, t1x: OFF_X,  t2x: DUMP_X, t1tilt: 0,  t2tilt: 40, fill: 0.27 },
+  { t: 12.4, t1x: OFF_X,  t2x: DUMP_X, t1tilt: 0,  t2tilt: 40, fill: 0.55 },
+  { t: 13.4, t1x: OFF_X,  t2x: DUMP_X, t1tilt: 0,  t2tilt: 0,  fill: 0.55 },
+  { t: 15.0, t1x: OFF_X,  t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.55 },
+  { t: 16.6, t1x: DUMP_X, t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.55 },
+  { t: 17.6, t1x: DUMP_X, t2x: OFF_X,  t1tilt: 40, t2tilt: 0,  fill: 0.60 },
+  { t: 19.4, t1x: DUMP_X, t2x: OFF_X,  t1tilt: 40, t2tilt: 0,  fill: 0.92 },
+  { t: 20.4, t1x: DUMP_X, t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.92 },
+  { t: 22.0, t1x: OFF_X,  t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.92 },
+  { t: 26.0, t1x: OFF_X,  t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.30 },
+  { t: 28.0, t1x: OFF_X,  t2x: OFF_X,  t1tilt: 0,  t2tilt: 0,  fill: 0.00 },
+];
+const TOTAL = KF[KF.length - 1].t;
+
+// Phase labels (start_t, end_t, title, description)
+const PHASES = [
+  [0,   2.4,  "Anlage in Bereitschaft", "Depot ist leer · alle Öfen aus. Müllfahrzeug 1 fährt an."],
+  [2.4, 5.0,  "Müllfahrzeug 1 lädt ab", "LKW 1 kippt den Müll ins Depot — der Pegel steigt zum Sensor E1."],
+  [5.0, 7.6,  "Stufe 1 aktiv (kleiner Ofen)", "E1 = 1 → O1 läuft. Sammelleuchte L0 und L1 leuchten."],
+  [7.6, 10.6, "Müllfahrzeug 2 fährt an", "Stufe 1 hält. LKW 2 nähert sich dem Depot."],
+  [10.6,13.4, "Müllfahrzeug 2 lädt ab", "LKW 2 kippt den Müll — Pegel steigt bis zu Sensor E2."],
+  [13.4,16.6, "Stufe 2 aktiv (klein + mittel)", "E1 = E2 = 1 → O1 + O2 laufen. L0, L1, L2 leuchten."],
+  [16.6,20.4, "Nachschub durch LKW 1", "LKW 1 kommt zurück und kippt nach — Depot erreicht 80 %."],
+  [20.4,22.0, "Stufe 3 aktiv (alle 3 Öfen)", "E1 = E2 = E3 = 1 → O1+O2+O3 laufen. Alle Leuchten an."],
+  [22.0,26.0, "Verbrennung läuft", "Müll wird verbrannt — Pegel sinkt. Öfen schalten der Reihe nach ab."],
+  [26.0,TOTAL,"Zyklus abgeschlossen", "Depot wieder leer. Simulation beginnt von vorn."],
+];
+
+// =============== Simulation state ===============
+let t = 0;
+let playing = false;
+let lastFrame = performance.now();
+let speed = 1.0;
+
+function lerp(a, b, k) { return a + (b - a) * k; }
+function easeInOut(k) { return k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2; }
+function easeOut(k) { return 1 - Math.pow(1-k, 3); }
+
+function sample(time) {
+  // find segment
+  for (let i = 0; i < KF.length - 1; i++) {
+    if (time >= KF[i].t && time <= KF[i+1].t) {
+      const a = KF[i], b = KF[i+1];
+      const k = (time - a.t) / (b.t - a.t || 1);
+      // truck movement uses ease; fill uses easeOut
+      const ek = easeInOut(k);
+      const fk = easeOut(k);
+      return {
+        t1x: lerp(a.t1x, b.t1x, ek),
+        t2x: lerp(a.t2x, b.t2x, ek),
+        t1tilt: lerp(a.t1tilt, b.t1tilt, ek),
+        t2tilt: lerp(a.t2tilt, b.t2tilt, ek),
+        fill: lerp(a.fill, b.fill, fk),
+      };
+    }
+  }
+  return KF[KF.length-1];
+}
+
+const E1 = 0.15, E2 = 0.45, E3 = 0.80;
+function sensors(fill) {
+  return {
+    e1: fill >= E1 ? 1 : 0,
+    e2: fill >= E2 ? 1 : 0,
+    e3: fill >= E3 ? 1 : 0,
+  };
+}
+
+// =============== DOM refs ===============
+const $ = id => document.getElementById(id);
+const truck1 = $('truck1'), truck2 = $('truck2');
+const cont1  = $('truck1-cont'), cont2 = $('truck2-cont');
+const waste  = $('waste');
+const wasteTop = $('waste-top');
+const fallingG = $('falling');
+
+const ledE1 = $('led-e1'), ledE2 = $('led-e2'), ledE3 = $('led-e3');
+const lamps = { L0: $('lamp-L0'), L1: $('lamp-L1'), L2: $('lamp-L2'), L3: $('lamp-L3') };
+const lampColors = { L0: 'var(--lamp-on-l0)', L1: 'var(--lamp-on-l1)', L2: 'var(--lamp-on-l2)', L3: 'var(--lamp-on-l3)' };
+
+const flames = { 1: $('flame1'), 2: $('flame2'), 3: $('flame3') };
+const smokes = { 1: $('smoke1'), 2: $('smoke2'), 3: $('smoke3') };
+
+const pills = {
+  e1: $('pill-e1'), e2: $('pill-e2'), e3: $('pill-e3'),
+  o1: $('pill-o1'), o2: $('pill-o2'), o3: $('pill-o3'),
+  l0: $('pill-l0'), l1: $('pill-l1'), l2: $('pill-l2'), l3: $('pill-l3'),
+};
+
+// =============== Falling waste particles ===============
+const particles = []; // {x,y,vy,r,c,age,life}
+function spawnParticle(truckTilt, truckX, isTilting) {
+  if (!isTilting) return;
+  // origin: back of container (hopper) in world coords
+  const ox = truckX + 8 + Math.random() * 16;
+  const oy = 410 + (Math.random() - .5) * 6;
+  const colors = ['var(--waste-1)', 'var(--waste-2)', 'var(--waste-3)', '#7a6028', '#564019'];
+  particles.push({
+    x: ox, y: oy,
+    vx: -1.6 - Math.random() * 1.8,
+    vy: -0.5 - Math.random() * 1.0,
+    r: 2 + Math.random() * 3,
+    c: colors[(Math.random() * colors.length) | 0],
+    age: 0, life: 42 + (Math.random() * 16) | 0
+  });
+}
+function updateParticles() {
+  // physics + DOM
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.vy += 0.22;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.age++;
+    if (p.age > p.life || p.y > 430) particles.splice(i, 1);
+  }
+  // redraw
+  fallingG.innerHTML = particles.map(p =>
+    `<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${p.r*1.4}" height="${p.r}" fill="${p.c}" rx="1" opacity="${1 - p.age/p.life}"/>`
+  ).join('');
+}
+
+// =============== Waste top wave path ===============
+function makeWaveTop(yTop) {
+  let d = `M 82 ${yTop} `;
+  const seed = (t * 1.5);
+  for (let x = 82; x <= 398; x += 18) {
+    const y = yTop + Math.sin((x + seed * 30) / 22) * 2.4 + ((x*7+1)%5 - 2) * 0.9;
+    d += `L ${x.toFixed(1)} ${y.toFixed(1)} `;
+  }
+  d += `L 398 428 L 82 428 Z`;
+  return d;
+}
+
+// =============== Render frame ===============
+function render() {
+  const s = sample(t);
+  // trucks
+  truck1.setAttribute('transform', `translate(${s.t1x}, 0)`);
+  truck2.setAttribute('transform', `translate(${s.t2x}, 0)`);
+  cont1.style.transform = `rotate(${-s.t1tilt}deg)`;
+  cont2.style.transform = `rotate(${-s.t2tilt}deg)`;
+
+  // waste rectangle (depot interior: x 82..398, y 122..428)
+  const depotTop = 122, depotBot = 428, depotH = depotBot - depotTop;
+  const fillH = s.fill * depotH;
+  const yTop  = depotBot - fillH;
+  waste.setAttribute('y', yTop);
+  waste.setAttribute('height', Math.max(0, fillH));
+  wasteTop.setAttribute('d', fillH > 4 ? makeWaveTop(yTop) : '');
+
+  // sensors
+  const z = sensors(s.fill);
+  setSensor(ledE1, z.e1);
+  setSensor(ledE2, z.e2);
+  setSensor(ledE3, z.e3);
+
+  // ovens (direct map)
+  setOven(1, z.e1);
+  setOven(2, z.e2);
+  setOven(3, z.e3);
+
+  // lamps
+  const anyOven = z.e1 || z.e2 || z.e3;
+  setLamp('L0', anyOven);
+  setLamp('L1', z.e1);
+  setLamp('L2', z.e2);
+  setLamp('L3', z.e3);
+
+  // pills
+  pillState(pills.e1, z.e1, 'E1 · niedrig');
+  pillState(pills.e2, z.e2, 'E2 · mittel');
+  pillState(pills.e3, z.e3, 'E3 · 80 %');
+  pillState(pills.o1, z.e1, 'O1 · klein');
+  pillState(pills.o2, z.e2, 'O2 · mittel');
+  pillState(pills.o3, z.e3, 'O3 · groß');
+  pillState(pills.l0, anyOven, 'L0 · Sammel');
+  pillState(pills.l1, z.e1, 'L1 · Ofen 1');
+  pillState(pills.l2, z.e2, 'L2 · Ofen 2');
+  pillState(pills.l3, z.e3, 'L3 · Ofen 3');
+
+  // stats
+  $('fill-pct').textContent = Math.round(s.fill * 100);
+  $('stage-val').textContent = (z.e1 + z.e2 + z.e3) + ' / 3';
+  $('gfill').style.width = (s.fill * 100).toFixed(1) + '%';
+  $('time-label').textContent = `t = ${t.toFixed(1)} s`;
+  $('progress').style.width = (t / TOTAL * 100).toFixed(1) + '%';
+
+  // truth-table active row (by E3 E2 E1)
+  const rowIdx = (z.e3 << 2) | (z.e2 << 1) | z.e1;
+  document.querySelectorAll('#tt tbody tr').forEach((tr, i) => tr.classList.toggle('active', i === rowIdx));
+
+  // phase label/desc
+  for (const [s0, s1, title, desc] of PHASES) {
+    if (t >= s0 && t < s1) {
+      $('phase-title').textContent = title;
+      $('phase-desc').textContent  = desc;
+      $('phase-label').textContent = title;
+      break;
+    }
+  }
+
+  // particles (when any truck is tilted while at depot)
+  const t1Dumping = s.t1tilt > 5 && s.t1x > 150 && s.t1x < 260;
+  const t2Dumping = s.t2tilt > 5 && s.t2x > 150 && s.t2x < 260;
+  if (t1Dumping) for (let i = 0; i < 2; i++) spawnParticle(s.t1tilt, s.t1x, true);
+  if (t2Dumping) for (let i = 0; i < 2; i++) spawnParticle(s.t2tilt, s.t2x, true);
+  updateParticles();
+
+  // clouds drift
+  const cloud1 = document.getElementById('cloud1');
+  const cloud2 = document.getElementById('cloud2');
+  cloud1.setAttribute('transform', `translate(${(t * 6) % 1300 - 200}, 0)`);
+  cloud2.setAttribute('transform', `translate(${(t * 4) % 1300 - 600}, 0)`);
+}
+
+function setSensor(el, on) {
+  el.setAttribute('fill', on ? 'var(--bad)' : 'var(--lamp-off)');
+  el.setAttribute('stroke', on ? 'var(--bad)' : 'var(--lamp-off-stroke)');
+  el.classList.toggle('on', !!on);
+}
+function setOven(n, on) {
+  flames[n].setAttribute('opacity', on ? 1 : 0);
+  flames[n].classList.toggle('active', !!on);
+  smokes[n].querySelectorAll('.smoke-puff').forEach(p => p.classList.toggle('active', !!on));
+}
+function setLamp(id, on) {
+  const el = lamps[id];
+  if (on) {
+    el.setAttribute('fill', lampColors[id]);
+    el.setAttribute('stroke', lampColors[id]);
+    el.style.color = lampColors[id].replace('var(--lamp-on-', '').replace(')','');
+    el.classList.add('on');
+    el.style.filter = 'drop-shadow(0 0 8px currentColor)';
+  } else {
+    el.setAttribute('fill', 'var(--lamp-off)');
+    el.setAttribute('stroke', 'var(--lamp-off-stroke)');
+    el.classList.remove('on');
+    el.style.filter = 'none';
+  }
+}
+function pillState(el, on, label) {
+  el.classList.toggle('on', !!on);
+  // keep label structure
+  el.innerHTML = `<span class="dot"></span> ${label}`;
+}
+
+// =============== Loop ===============
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000) * speed;
+  lastFrame = now;
+  if (playing) {
+    t += dt;
+    if (t >= TOTAL) t = 0;
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+// =============== Controls ===============
+const btnPlay = $('btn-play');
+btnPlay.onclick = () => {
+  playing = !playing;
+  btnPlay.innerHTML = playing ? '❚❚ Pause' : '▶ Play';
+  lastFrame = performance.now();
+};
+$('btn-reset').onclick = () => {
+  t = 0; particles.length = 0;
+  render();
+};
+
+// Speed slider
+const speedInput = $('speed');
+const speedVal   = $('speed-val');
+speedInput.addEventListener('input', e => {
+  speed = parseFloat(e.target.value);
+  speedVal.textContent = speed.toFixed(speed < 1 ? 2 : 1) + '×';
+});
+
+// Solution reveal toggle
+const btnSolution = $('btn-solution');
+let solutionVisible = false;
+function setSolution(v) {
+  solutionVisible = v;
+  document.querySelectorAll('.solution-card').forEach(c => c.classList.toggle('solution-locked', !v));
+  btnSolution.innerHTML = v ? '🔓 Lösung verbergen' : '🔒 Lösung anzeigen';
+  btnSolution.classList.toggle('primary', v);
+}
+btnSolution.onclick = () => setSolution(!solutionVisible);
+
+// initial render + auto-start after a short delay
+render();
+setTimeout(() => { playing = true; btnPlay.innerHTML = '❚❚ Pause'; lastFrame = performance.now(); }, 600);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

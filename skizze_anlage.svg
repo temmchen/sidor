@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Arial, sans-serif" font-size="14">
+  <style>
+    .title { font-size: 18px; font-weight: bold; }
+    .lbl   { font-size: 13px; }
+    .sml   { font-size: 12px; fill: #555; }
+    .dep   { fill: #fff4d6; stroke: #b07c00; stroke-width: 2; }
+    .lvl   { stroke: #b07c00; stroke-width: 1; stroke-dasharray: 4 3; }
+    .muell { fill: #8b6f3a; }
+    .oven  { fill: #e2e8f0; stroke: #334155; stroke-width: 2; }
+    .flame { fill: #ff6a00; }
+    .lamp-on  { fill: #ffd24a; stroke: #b8860b; stroke-width: 1.5; }
+    .lamp-off { fill: #f0f0f0; stroke: #888;     stroke-width: 1.5; }
+    .arrow { stroke: #334155; stroke-width: 1.5; fill: none; }
+    .sensor { fill: #d63838; }
+  </style>
+
+  <text x="450" y="28" text-anchor="middle" class="title">Müllverbrennungsanlage SIDOR – Leudelange</text>
+
+  <!-- Mülldépôt -->
+  <rect x="40" y="80" width="260" height="380" class="dep"/>
+  <text x="170" y="75" text-anchor="middle" class="lbl" font-weight="bold">Mülldépôt (Einfahrt)</text>
+
+  <!-- Müllfüllung simuliert (mittel) -->
+  <rect x="42" y="280" width="256" height="178" class="muell" opacity="0.55"/>
+
+  <!-- Sensor 80% -->
+  <line x1="40" y1="160" x2="300" y2="160" class="lvl"/>
+  <circle cx="40"  cy="160" r="7" class="sensor"/>
+  <text x="20" y="164" text-anchor="end" class="lbl">E3</text>
+  <text x="310" y="156" class="sml">80 % Füllstand</text>
+
+  <!-- Sensor mittel -->
+  <line x1="40" y1="270" x2="300" y2="270" class="lvl"/>
+  <circle cx="40"  cy="270" r="7" class="sensor"/>
+  <text x="20" y="274" text-anchor="end" class="lbl">E2</text>
+  <text x="310" y="266" class="sml">mittlerer Füllstand</text>
+
+  <!-- Sensor niedrig -->
+  <line x1="40" y1="390" x2="300" y2="390" class="lvl"/>
+  <circle cx="40"  cy="390" r="7" class="sensor"/>
+  <text x="20" y="394" text-anchor="end" class="lbl">E1</text>
+  <text x="310" y="386" class="sml">niedriger Füllstand</text>
+
+  <!-- Pfeil Müll → Öfen -->
+  <path d="M 300 230 L 430 230" class="arrow" marker-end="url(#arr)"/>
+  <text x="365" y="220" text-anchor="middle" class="sml">Müllzufuhr</text>
+
+  <!-- Pfeilspitze -->
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <!-- Ofen 1 (klein) -->
+  <rect x="440" y="350" width="80" height="80" class="oven" rx="6"/>
+  <polygon points="465,360 480,345 495,360 485,375 475,375" class="flame"/>
+  <text x="480" y="445" text-anchor="middle" class="lbl">Ofen 1</text>
+  <text x="480" y="460" text-anchor="middle" class="sml">klein – Stufe 1</text>
+
+  <!-- Ofen 2 (mittel) -->
+  <rect x="560" y="305" width="110" height="125" class="oven" rx="6"/>
+  <polygon points="600,320 620,295 640,320 625,345 615,345" class="flame"/>
+  <text x="615" y="445" text-anchor="middle" class="lbl">Ofen 2</text>
+  <text x="615" y="460" text-anchor="middle" class="sml">mittel – Stufe 2</text>
+
+  <!-- Ofen 3 (gross) -->
+  <rect x="700" y="250" width="160" height="180" class="oven" rx="6"/>
+  <polygon points="750,275 780,235 810,275 790,305 770,305" class="flame"/>
+  <text x="780" y="445" text-anchor="middle" class="lbl">Ofen 3</text>
+  <text x="780" y="460" text-anchor="middle" class="sml">groß – Stufe 3</text>
+
+  <!-- Leuchten oben -->
+  <text x="450" y="60" class="lbl" font-weight="bold">Anzeige außen (4 Leuchten):</text>
+
+  <circle cx="560" cy="50" r="14" class="lamp-on"/>
+  <text x="560" y="92" text-anchor="middle" class="sml">L0 – läuft</text>
+
+  <circle cx="640" cy="50" r="14" class="lamp-off"/>
+  <text x="640" y="92" text-anchor="middle" class="sml">L1 – Ofen 1</text>
+
+  <circle cx="720" cy="50" r="14" class="lamp-off"/>
+  <text x="720" y="92" text-anchor="middle" class="sml">L2 – Ofen 2</text>
+
+  <circle cx="800" cy="50" r="14" class="lamp-off"/>
+  <text x="800" y="92" text-anchor="middle" class="sml">L3 – Ofen 3</text>
+
+  <!-- Legende -->
+  <rect x="40" y="480" width="820" height="30" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="50" y="500" class="sml">Legende: ● rot = Füllstandssensor   |   ─ ─ gestrichelt = Sensorhöhe   |   ● gelb = Leuchte „EIN"   |   ○ grau = Leuchte „AUS"</text>
+</svg>
